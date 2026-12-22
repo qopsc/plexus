@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react';
+import { AlertTriangle, Info } from 'lucide-react';
 import { useState } from 'react';
 
 import type { OAuthSession, Provider } from '../../lib/api';
@@ -72,7 +72,7 @@ interface Props {
 }
 
 export function ProviderOAuthEditor({
-  editingProvider: _editingProvider,
+  editingProvider,
   oauthSession,
   oauthSessionId,
   oauthPromptValue,
@@ -153,6 +153,24 @@ export function ProviderOAuthEditor({
         </div>
       </div>
 
+      {(editingProvider.oauthProvider || editingProvider.id) === 'google-ai-ultra' && (
+        <div className="text-text-secondary mb-2 flex items-start gap-1.5 text-[11px]">
+          <AlertTriangle size={12} className="text-warning mt-0.5 shrink-0" />
+          <span>
+            Google limits this plan to apps it has approved. It says using it through unlisted apps
+            or proxies may permanently end your access. Each sign-in lasts 7 days.{' '}
+            <a
+              href="https://aistudio.google.com/docs/google-ai-plan-in-other-apps"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline"
+            >
+              Google&apos;s plan terms
+            </a>
+          </span>
+        </div>
+      )}
+
       {credentialAge && oauthCredentialStatus && (
         <div
           className="text-text-secondary text-[11px]"
@@ -199,6 +217,31 @@ export function ProviderOAuthEditor({
           )}
         </div>
       )}
+
+      {oauthSession?.notices?.map((notice) => (
+        <div
+          key={notice.message}
+          className="text-text-secondary mb-2 flex items-start gap-1.5 text-[11px]"
+        >
+          <Info size={12} className="mt-0.5 shrink-0" />
+          <span>
+            {notice.message}
+            {notice.links.map((link) => (
+              <span key={link.url}>
+                {' '}
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline"
+                >
+                  {link.label ?? link.url}
+                </a>
+              </span>
+            ))}
+          </span>
+        </div>
+      ))}
 
       {oauthSession?.prompt && (
         <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end', marginBottom: '8px' }}>

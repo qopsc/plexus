@@ -189,6 +189,11 @@ export interface OAuthManualCode {
   placeholder?: string;
 }
 
+export interface OAuthNotice {
+  message: string;
+  links: { url: string; label?: string }[];
+}
+
 export interface OAuthSession {
   id: string;
   providerId: string;
@@ -199,6 +204,7 @@ export interface OAuthSession {
   select?: OAuthSelect;
   manualCode?: OAuthManualCode;
   progress: string[];
+  notices?: OAuthNotice[];
   error?: string;
   createdAt: number;
   updatedAt: number;

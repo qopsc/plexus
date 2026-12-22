@@ -10,21 +10,23 @@ Plexus stores all configuration in the database and manages it via the **Admin U
 
 ## Environment Variables
 
-| Variable                      | Description                                                                                                                                                                   | Required |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `ADMIN_KEY`                   | Password for admin dashboard and management API. Server refuses to start if unset.                                                                                            | Yes      |
-| `DATABASE_URL`                | Connection string. Supports `sqlite://` and `postgres://` URIs.                                                                                                               | No       |
-| `ENCRYPTION_KEY`              | 32-byte key for encrypting sensitive data at rest. Generated via: `openssl rand -hex 32`                                                                                      | No       |
-| `DATA_DIR`                    | Directory for SQLite database.                                                                                                                                                | No       |
-| `LOG_LEVEL`                   | Verbosity: `error`, `warn`, `info`, `debug`, `silly`                                                                                                                          | No       |
-| `PLEXUS_USAGE_RETENTION_DAYS` | Retention for request usage, debug, error, MCP, and quota meter-snapshot logs in days (default 365). Older rows are pruned daily.                                             | No       |
-| `SHUTDOWN_DRAIN_TIMEOUT_MS`   | How long `SIGUSR1` and management-API restarts wait for in-flight requests before force-closing them (default 30000). See [Installation: Shutdown](INSTALLATION.md#shutdown). | No       |
-| `PORT`                        | HTTP server port (defaults to 4000; auto-derived from git worktree name when running `bun run dev`).                                                                          | No       |
-| `HOST`                        | Address to bind to.                                                                                                                                                           | No       |
-| `FRPC_SERVER_ADDR`            | Development-only LAN address of the frps server.                                                                                                                              | No       |
-| `FRPC_AUTH_TOKEN`             | Development-only token shared with frps.                                                                                                                                      | No       |
-| `FRPC_SERVER_PORT`            | Development-only frps control port (defaults to 7000).                                                                                                                        | No       |
-| `FRPC_SUBDOMAIN_HOST`         | Optional development-only host suffix used to print the full HTTPS tunnel URL.                                                                                                | No       |
+| Variable                               | Description                                                                                                                                                                   | Required |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `ADMIN_KEY`                            | Password for admin dashboard and management API. Server refuses to start if unset.                                                                                            | Yes      |
+| `DATABASE_URL`                         | Connection string. Supports `sqlite://` and `postgres://` URIs.                                                                                                               | No       |
+| `ENCRYPTION_KEY`                       | 32-byte key for encrypting sensitive data at rest. Generated via: `openssl rand -hex 32`                                                                                      | No       |
+| `DATA_DIR`                             | Directory for SQLite database.                                                                                                                                                | No       |
+| `LOG_LEVEL`                            | Verbosity: `error`, `warn`, `info`, `debug`, `silly`                                                                                                                          | No       |
+| `PLEXUS_USAGE_RETENTION_DAYS`          | Retention for request usage, debug, error, MCP, and quota meter-snapshot logs in days (default 365). Older rows are pruned daily.                                             | No       |
+| `SHUTDOWN_DRAIN_TIMEOUT_MS`            | How long `SIGUSR1` and management-API restarts wait for in-flight requests before force-closing them (default 30000). See [Installation: Shutdown](INSTALLATION.md#shutdown). | No       |
+| `PORT`                                 | HTTP server port (defaults to 4000; auto-derived from git worktree name when running `bun run dev`).                                                                          | No       |
+| `HOST`                                 | Address to bind to.                                                                                                                                                           | No       |
+| `PLEXUS_GOOGLE_AI_ULTRA_CLIENT_ID`     | Google OAuth client ID for Google AI Ultra sign-in. See [Google AI Ultra](#google-ai-ultra).                                                                                  | No       |
+| `PLEXUS_GOOGLE_AI_ULTRA_CLIENT_SECRET` | Google OAuth client secret for Google AI Ultra sign-in.                                                                                                                       | No       |
+| `FRPC_SERVER_ADDR`                     | Development-only LAN address of the frps server.                                                                                                                              | No       |
+| `FRPC_AUTH_TOKEN`                      | Development-only token shared with frps.                                                                                                                                      | No       |
+| `FRPC_SERVER_PORT`                     | Development-only frps control port (defaults to 7000).                                                                                                                        | No       |
+| `FRPC_SUBDOMAIN_HOST`                  | Optional development-only host suffix used to print the full HTTPS tunnel URL.                                                                                                | No       |
 
 ### Quick Start
 
@@ -177,6 +179,7 @@ Plexus supports OAuth-backed providers via the [pi-ai](https://www.npmjs.com/pac
 - xAI (Grok / X Premium+ subscription)
 - Kimi Code (Moonshot subscription)
 - OpenRouter
+- Google AI Ultra (hidden until you add your own Google client; see [below](#google-ai-ultra))
 
 `radius` is the one pi-ai OAuth flow Plexus excludes — it's a configurable gateway factory rather than a fixed identity provider, so it doesn't fit this list. The current set is always available from the Admin UI's OAuth provider dropdown, or via `GET /v0/management/oauth/providers`.
 
@@ -191,6 +194,30 @@ no separate account field. Existing logins created under older account names
 keep working.
 
 Once configured, log in via the Admin UI to authorize Plexus. Tokens are stored encrypted (when `ENCRYPTION_KEY` is set) and auto-refreshed.
+
+#### Google AI Ultra
+
+A personal Google AI Ultra plan can serve Gemini models through the `google-ai-ultra` OAuth provider.
+Google approves an OAuth client for each app separately, and Plexus has none, so you must supply your own:
+
+1. Apply through [Google's interest page](https://aistudio.google.com/docs/google-ai-ultra-coding-agent-interest).
+   Don't use another app's client; Google doesn't allow apps to share one.
+2. Once Google approves your client, set `PLEXUS_GOOGLE_AI_ULTRA_CLIENT_ID` and
+   `PLEXUS_GOOGLE_AI_ULTRA_CLIENT_SECRET`, then restart Plexus. The provider then appears in the Admin UI.
+3. Add the provider and sign in. If Plexus runs on another machine or in Docker, the browser ends on a
+   `http://127.0.0.1:...` page that doesn't load. Copy that page's full URL from the address bar and paste it into
+   the sign-in form.
+
+Before you use it:
+
+- Google [lists the apps](https://aistudio.google.com/docs/google-ai-plan-in-other-apps) that may use the plan, and says
+  that using it through unlisted apps or proxies may permanently end your access to the feature.
+- Google's Unpaid Services terms apply, so Google may log and review prompts and responses.
+- Each sign-in lasts 7 days. Requests then fail until you sign in again.
+- Google describes this as a pilot that runs through January 9, 2027.
+- The plan has no built-in tools such as Google Search. Plexus drops them from requests.
+
+If the client variables are removed later, a saved provider stays in the configuration, but its requests fail.
 
 #### Codex Image Models
 
@@ -1479,12 +1506,12 @@ Plexus can encrypt sensitive data using AES-256-GCM.
 
 ### What Gets Encrypted
 
-| Data              | Fields                               |
-| ----------------- | ------------------------------------ |
-| API Keys          | secret                               |
-| OAuth Credentials | accessToken, refreshToken            |
-| Providers         | apiKey, headers, quotaCheckerOptions |
-| MCP Servers       | headers                              |
+| Data              | Fields                                  |
+| ----------------- | --------------------------------------- |
+| API Keys          | secret                                  |
+| OAuth Credentials | accessToken, refreshToken, providerData |
+| Providers         | apiKey, headers, quotaCheckerOptions    |
+| MCP Servers       | headers                                 |
 
 ### Setup
 

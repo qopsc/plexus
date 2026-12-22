@@ -123,6 +123,13 @@ export function ProviderApiUrlsEditor({
                 setEditingProvider({ ...editingProvider, oauthProvider: e.target.value })
               }
             >
+              {/* A saved provider can be missing from the list, e.g. when its client settings are unset. */}
+              {editingProvider.oauthProvider &&
+                !OAUTH_PROVIDERS.some((p) => p.value === editingProvider.oauthProvider) && (
+                  <option value={editingProvider.oauthProvider}>
+                    {editingProvider.oauthProvider}
+                  </option>
+                )}
               {OAUTH_PROVIDERS.map((p) => (
                 <option key={p.value} value={p.value}>
                   {p.label}
