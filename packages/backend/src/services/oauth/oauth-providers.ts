@@ -22,6 +22,11 @@ import type { OAuthAuth } from '@earendil-works/pi-ai';
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 
 import { withCopyCodeLogin } from './anthropic';
+import {
+  GOOGLE_AI_ULTRA_PROVIDER_ID,
+  googleAiUltraOAuth,
+  isGoogleAiUltraConfigured,
+} from './google-ai-ultra';
 
 /** Provider id of an OAuth provider (e.g. 'anthropic', 'openai-codex'). */
 export type OAuthProvider = string;
@@ -62,15 +67,20 @@ const models = builtinModels();
  */
 const upstreamAnthropicOAuth = models.getProvider('anthropic')?.auth?.oauth;
 
-const CUSTOM_OAUTH_PROVIDERS: Readonly<Record<string, { name: string; oauth: OAuthAuth }>> =
-  upstreamAnthropicOAuth
+const CUSTOM_OAUTH_PROVIDERS: Readonly<Record<string, { name: string; oauth: OAuthAuth }>> = {
+  ...(upstreamAnthropicOAuth
     ? {
         anthropic: {
           name: upstreamAnthropicOAuth.name,
           oauth: withCopyCodeLogin(upstreamAnthropicOAuth),
         },
       }
-    : {};
+    : {}),
+  // pi-ai ships this one outside its built-ins, because each app needs its own
+  // Google client. It always resolves, so a saved provider stays valid when the
+  // client settings are removed; `listOAuthProviders` hides it until they are set.
+  [GOOGLE_AI_ULTRA_PROVIDER_ID]: { name: googleAiUltraOAuth.name, oauth: googleAiUltraOAuth },
+};
 
 /** Providers whose login flow runs a local callback server. */
 // Anthropic only falls back to pi-ai's loopback login when the copy-code
@@ -116,6 +126,7 @@ export function getOAuthProviderAuth(providerId: string): OAuthProviderDescripto
 export function listOAuthProviders(): OAuthProviderDescriptor[] {
   const customIds = new Set(Object.keys(CUSTOM_OAUTH_PROVIDERS));
   const custom = Object.keys(CUSTOM_OAUTH_PROVIDERS)
+    .filter((id) => id !== GOOGLE_AI_ULTRA_PROVIDER_ID || isGoogleAiUltraConfigured())
     .map((id) => toDescriptor(id))
     .filter((descriptor): descriptor is OAuthProviderDescriptor => descriptor !== undefined);
   const builtin = models

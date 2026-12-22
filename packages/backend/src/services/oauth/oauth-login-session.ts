@@ -47,6 +47,12 @@ export type OAuthManualCode = {
   placeholder?: string;
 };
 
+/** A notice the provider wants shown during sign-in, such as its data terms. */
+export type OAuthNotice = {
+  message: string;
+  links: { url: string; label?: string }[];
+};
+
 export type OAuthSession = {
   id: string;
   providerId: OAuthProviderId;
@@ -57,6 +63,7 @@ export type OAuthSession = {
   select?: OAuthSelect;
   manualCode?: OAuthManualCode;
   progress: string[];
+  notices: OAuthNotice[];
   error?: string;
   createdAt: number;
   updatedAt: number;
@@ -185,6 +192,7 @@ export class OAuthLoginSessionManager {
       accountId,
       status: 'in_progress',
       progress: [],
+      notices: [],
       createdAt: now,
       updatedAt: now,
       abortController,
@@ -316,6 +324,7 @@ export class OAuthLoginSessionManager {
       select: session.select,
       manualCode: session.manualCode,
       progress: [...session.progress],
+      notices: [...session.notices],
       error: session.error,
       createdAt: session.createdAt,
       updatedAt: session.updatedAt,
@@ -374,8 +383,15 @@ export class OAuthLoginSessionManager {
             };
             session.status = 'awaiting_auth';
             break;
-          case 'progress':
           case 'info':
+            // Notices with links must stay visible, so they skip the rolling progress log.
+            if (event.links?.length) {
+              session.notices.push({ message: event.message, links: [...event.links] });
+              break;
+            }
+            session.progress.push(event.message);
+            break;
+          case 'progress':
             session.progress.push(event.message);
             if (session.progress.length > 100) {
               session.progress.shift();

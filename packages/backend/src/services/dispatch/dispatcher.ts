@@ -23,6 +23,7 @@ import { DEADLINE_EXPIRED_PATTERNS, QUOTA_ERROR_PATTERNS } from '../../utils/con
 import { logger } from '../../utils/logger';
 import { sanitizeHeaders } from '../../utils/sanitize-headers';
 import type { StallConfig } from '../inspectors/stall-inspector';
+import { GOOGLE_AI_ULTRA_PROVIDER_ID, googleAiUltraCooldownMs } from '../oauth/google-ai-ultra';
 import { isPiAiRoute } from '../oauth/oauth-dispatcher';
 import { DebugManager } from '../observability/debug-manager';
 import { measureSync } from '../observability/runtime-metrics';
@@ -803,8 +804,13 @@ export class Dispatcher {
     if (!isCallerError) {
       let cooldownDuration: number | undefined;
 
+      const oauthProvider = route.config.oauth_provider || route.provider;
+      if (response.status === 429 && oauthProvider === GOOGLE_AI_ULTRA_PROVIDER_ID) {
+        cooldownDuration = googleAiUltraCooldownMs(response.headers, errorText, route.model);
+      }
+
       // For 429/503 errors, check Retry-After header first, then try to parse provider-specific cooldown duration
-      if (response.status === 429 || response.status === 503) {
+      if (!cooldownDuration && (response.status === 429 || response.status === 503)) {
         const retryAfterHeader = response.headers.get('retry-after');
         if (retryAfterHeader) {
           const seconds = parseFloat(retryAfterHeader);

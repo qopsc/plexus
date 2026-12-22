@@ -2,6 +2,7 @@ import { ImageBridgeTransformer } from '../../transformers/image-bridge';
 import {
   AnthropicTransformer,
   GeminiTransformer,
+  InteractionsTransformer,
   OpenAICompletionTransformer,
   OpenAITransformer,
 } from '../../transformers/index';
@@ -27,6 +28,9 @@ export class TransformerFactory {
         return new AnthropicTransformer();
       case 'gemini':
         return new GeminiTransformer();
+      // Google Interactions: upstream only, for the Google AI Ultra plan.
+      case 'interactions':
+        return new InteractionsTransformer();
       case 'chat':
         return new OpenAITransformer();
       case 'completions':
@@ -44,7 +48,7 @@ export class TransformerFactory {
         return new ImageBridgeTransformer();
       default:
         throw new Error(
-          `Unsupported provider type: ${providerType}. Only 'messages', 'gemini', 'chat', 'completions', 'responses', 'ollama', and 'images' are allowed.`
+          `Unsupported provider type: ${providerType}. Only 'messages', 'gemini', 'interactions', 'chat', 'completions', 'responses', 'ollama', and 'images' are allowed.`
         );
     }
   }

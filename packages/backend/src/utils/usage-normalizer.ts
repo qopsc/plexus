@@ -218,6 +218,22 @@ export function normalizeGeminiUsage(usageMetadata: any): UsageSubset {
   };
 }
 
+/** Google Interactions usage. Input includes cached tokens; output excludes thoughts. */
+export function normalizeInteractionsUsage(usage: any): UsageSubset {
+  const promptTokens = safeToken(usage?.total_input_tokens);
+  const cachedTokens = Math.min(safeToken(usage?.total_cached_tokens), promptTokens);
+  const outputTokens = safeToken(usage?.total_output_tokens);
+  const reasoningTokens = safeToken(usage?.total_thought_tokens);
+  return {
+    input_tokens: promptTokens - cachedTokens,
+    output_tokens: outputTokens,
+    total_tokens: safeToken(usage?.total_tokens) || promptTokens + outputTokens + reasoningTokens,
+    reasoning_tokens: reasoningTokens,
+    cached_tokens: cachedTokens,
+    cache_creation_tokens: 0,
+  };
+}
+
 export function normalizeAnthropicUsage(usage: any): UsageSubset {
   const inputTokens = safeToken(usage?.input_tokens);
   const cachedTokens = safeToken(usage?.cache_read_input_tokens);

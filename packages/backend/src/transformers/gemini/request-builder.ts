@@ -1,6 +1,7 @@
 import { Content, Part, Tool } from '@google/genai';
 
 import { GoogleBuiltInToolType, ThinkLevel, UnifiedChatRequest } from '../../types/unified';
+import { untagInteractionsSignature } from '../interactions/thought-signature';
 import { convertUnifiedPartsToGemini } from './part-mapper';
 import { ensureContentsEndWithUser } from './utils/model-tail';
 
@@ -94,6 +95,9 @@ export async function buildGeminiRequest(
       });
     } else if (msg.role === 'user' || msg.role === 'assistant') {
       role = msg.role === 'assistant' ? 'model' : 'user';
+      // A turn served by the Google AI Ultra plan carries a tagged signature.
+      const signature =
+        untagInteractionsSignature(msg.thinking?.signature) ?? msg.thinking?.signature;
 
       if (msg.thinking?.content) {
         // @ts-ignore - Signal to Gemini that this is a thought part
@@ -102,8 +106,8 @@ export async function buildGeminiRequest(
 
       if (typeof msg.content === 'string') {
         const part: any = { text: msg.content };
-        if (msg.thinking?.signature && !msg.tool_calls) {
-          part.thoughtSignature = msg.thinking.signature;
+        if (signature && !msg.tool_calls) {
+          part.thoughtSignature = signature;
         }
         parts.push(part);
       } else if (Array.isArray(msg.content)) {
@@ -118,8 +122,7 @@ export async function buildGeminiRequest(
               args: JSON.parse(tc.function.arguments),
             },
           };
-          if (index === 0 && msg.thinking?.signature)
-            part.thoughtSignature = msg.thinking.signature;
+          if (index === 0 && signature) part.thoughtSignature = signature;
           parts.push(part);
         });
       }

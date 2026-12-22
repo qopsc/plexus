@@ -2,6 +2,7 @@ export * from './anthropic';
 export * from './openai';
 export * from './completions';
 export * from './gemini';
+export * from './interactions';
 export * from './ollama';
 export * from './responses';
 export * from './embeddings';

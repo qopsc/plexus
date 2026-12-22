@@ -42,6 +42,7 @@ import { logger } from '../../utils/logger';
 import { detectResponsesExtensions } from '../dispatch/responses-extensions';
 import { getCatalogModel, getCatalogModels } from '../pi-ai/catalog';
 import { CodexVersionService } from './codex-version-service';
+import { GOOGLE_AI_ULTRA_PROVIDER_ID } from './google-ai-ultra';
 import { OAuthAuthManager } from './oauth-auth-manager';
 import type { OAuthProvider } from './oauth-providers';
 
@@ -942,6 +943,7 @@ const PIAI_API_TO_PLEXUS: Record<string, string> = {
   'anthropic-messages': 'messages',
   'openai-completions': 'chat',
   'openai-responses': 'responses',
+  'google-interactions': 'interactions',
 };
 
 export function nativeOAuthApiType(
@@ -989,6 +991,7 @@ const GENERIC_OAUTH_ENDPOINTS: Record<string, string> = {
   chat: '/chat/completions',
   responses: '/responses',
   messages: '/messages',
+  interactions: '/interactions:createPerUserQuota',
 };
 
 function genericOAuthProviderProfile(provider: string): {
@@ -1096,6 +1099,10 @@ export async function prepareGenericOAuthDispatch(params: {
     'Content-Type': 'application/json',
     Accept: streaming ? 'text/event-stream' : 'application/json',
     Authorization: `Bearer ${token}`,
+    // Google identifies apps on the plan by `<app>/<version>`.
+    ...(provider === GOOGLE_AI_ULTRA_PROVIDER_ID
+      ? { 'User-Agent': `Plexus/${process.env.APP_VERSION || 'dev'}` }
+      : {}),
     ...extraHeaders,
   };
   return {

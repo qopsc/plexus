@@ -45,6 +45,7 @@ import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 
 import { fetchWithSession } from '../../utils/fetch-sessions';
 import { logger } from '../../utils/logger';
+import { googleAiUltraCatalogProvider } from '../oauth/google-ai-ultra';
 
 const DEFAULT_CATALOG_BASE_URL = 'https://pi.dev';
 const CATALOG_USER_AGENT = 'plexus-gateway';
@@ -511,10 +512,12 @@ export function createModelCatalog(deps: ModelCatalogDeps): ModelCatalog {
 let singleton: ModelCatalog | undefined;
 
 export function getModelCatalog(): ModelCatalog {
-  singleton ??= createModelCatalog({
-    models: builtinModels(),
-    store: createDefaultStore(),
-  });
+  if (!singleton) {
+    const models = builtinModels();
+    // Not a pi-ai built-in: each app adds it with its own Google client.
+    models.setProvider(googleAiUltraCatalogProvider());
+    singleton = createModelCatalog({ models, store: createDefaultStore() });
+  }
   return singleton;
 }
 

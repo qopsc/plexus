@@ -16972,6 +16972,7 @@
                   },
                   "range": {
                     "type": "array",
+                    "description": "Pricing tiers, selected by total prompt length: fresh input tokens plus cache reads and cache writes. The selected tier prices the entire request.",
                     "minItems": 1,
                     "items": {
                       "type": "object",
@@ -18702,6 +18703,33 @@
               "additionalProperties": true
             },
             "description": "Array of status updates/messages from the auth flow. Useful for debugging and showing progress to the user.\n"
+          },
+          "notices": {
+            "type": "array",
+            "description": "Notices the provider asks to show during sign-in, such as its data terms.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "links": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "createdAt": {
             "type": "integer",

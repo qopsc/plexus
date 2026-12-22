@@ -51,6 +51,9 @@ export function extractToolNames(reconstructed: unknown, apiType: string): strin
     case 'messages':
       names = typedItemNames(reconstructed.content, ['tool_use']);
       break;
+    case 'interactions':
+      names = typedItemNames(reconstructed.steps, ['function_call']);
+      break;
     case 'gemini':
     case 'chat':
       names = [

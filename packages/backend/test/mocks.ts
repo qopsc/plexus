@@ -266,6 +266,7 @@ const mockModels = {
   // Mapping to `{ id }` stubs here keeps OAuth provider listing faithful
   // without disturbing the other consumers.
   getProviders: () => mockGetProviders().map((id) => ({ id })),
+  setProvider: () => {},
   // Returns a truthy stub for known builtin provider ids, undefined otherwise.
   // Mirrors the real piAiModels.getProvider() (used internally by pi-ai routing).
   getProvider: (id: string) =>

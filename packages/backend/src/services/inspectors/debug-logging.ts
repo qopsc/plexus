@@ -2,6 +2,7 @@ import { PassThrough } from 'stream';
 
 import { createParser, type EventSourceParser } from 'eventsource-parser';
 
+import { reconstructInteraction } from '../../transformers/interactions/reconstruct';
 import { logger } from '../../utils/logger';
 import { DebugManager } from '../observability/debug-manager';
 import { measureSync } from '../observability/runtime-metrics';
@@ -261,6 +262,8 @@ export class DebugLoggingInspector extends BaseInspector {
               return this.reconstructMessages(rawBody);
             case 'gemini':
               return this.reconstructGemini(rawBody);
+            case 'interactions':
+              return reconstructInteraction(rawBody);
             // Bedrock Converse unary responses are a single JSON object; the chat
             // reconstructor returns the parsed object unchanged for that shape.
             // ConverseStream is an AWS event-stream binary and is intentionally

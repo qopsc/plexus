@@ -133,6 +133,7 @@ describe('hydrateConfig: startup registry validation', () => {
       },
       getModels: () => [],
       getProviders: () => [],
+      setProvider: () => {},
     } as any);
     resetModelCatalogForTesting();
 

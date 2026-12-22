@@ -1,5 +1,6 @@
 import { PassThrough } from 'stream';
 
+import { interactionsFinishReason } from '../../transformers/interactions/status';
 import { UsageRecord } from '../../types/usage';
 import { getApiBaseType } from '../../utils/api-format';
 import { calculateCosts, type CostAttribution } from '../../utils/calculate-costs';
@@ -14,6 +15,7 @@ import {
   extractUsageCostDetails,
   normalizeAnthropicUsage,
   normalizeGeminiUsage,
+  normalizeInteractionsUsage,
   normalizeOpenAIChatUsage,
   normalizeOpenAIResponsesUsage,
 } from '../../utils/usage-normalizer';
@@ -76,6 +78,17 @@ export function extractUsageFromReconstructed(
     case 'gemini': {
       if (!reconstructed.usageMetadata) return null;
       const usage = normalizeGeminiUsage(reconstructed.usageMetadata);
+      return {
+        inputTokens: usage.input_tokens,
+        outputTokens: usage.output_tokens,
+        cachedTokens: usage.cached_tokens,
+        cacheWriteTokens: usage.cache_creation_tokens,
+        reasoningTokens: usage.reasoning_tokens,
+      };
+    }
+    case 'interactions': {
+      if (!reconstructed.usage) return null;
+      const usage = normalizeInteractionsUsage(reconstructed.usage);
       return {
         inputTokens: usage.input_tokens,
         outputTokens: usage.output_tokens,
@@ -641,6 +654,14 @@ export class UsageInspector extends PassThrough {
           finishReason = this.incomingApiType === 'messages' ? 'tool_use' : 'tool_calls';
         }
 
+        return { toolCallsCount: toolCallsCount > 0 ? toolCallsCount : null, finishReason };
+      }
+      case 'interactions': {
+        const steps = Array.isArray(reconstructed.steps) ? reconstructed.steps : [];
+        const toolCallsCount = steps.filter((step: any) => step.type === 'function_call').length;
+        const finishReason = reconstructed.status
+          ? (interactionsFinishReason(reconstructed.status, toolCallsCount > 0) ?? 'error')
+          : null;
         return { toolCallsCount: toolCallsCount > 0 ? toolCallsCount : null, finishReason };
       }
       case 'oauth': {
