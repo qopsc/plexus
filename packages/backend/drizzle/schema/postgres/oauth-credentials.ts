@@ -9,6 +9,8 @@ export const oauthCredentials = pgTable(
     accessToken: text('access_token').notNull(),
     refreshToken: text('refresh_token').notNull(),
     enterpriseUrl: text('enterprise_url'),
+    // Encrypted JSON of provider-specific credential fields (see services/oauth/credential-provider-data.ts)
+    providerData: text('provider_data'),
     expiresAt: bigint('expires_at', { mode: 'number' }).notNull(), // Epoch seconds
     createdAt: bigint('created_at', { mode: 'number' }).notNull(), // Epoch milliseconds
     updatedAt: bigint('updated_at', { mode: 'number' }).notNull(), // Epoch milliseconds

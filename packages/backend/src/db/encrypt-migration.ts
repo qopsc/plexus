@@ -64,6 +64,9 @@ export async function runEncryptionMigration(): Promise<void> {
       if (!isEncrypted(row.refreshToken)) {
         updates.refreshToken = encrypt(row.refreshToken);
       }
+      if (row.providerData && !isEncrypted(row.providerData)) {
+        updates.providerData = encrypt(row.providerData);
+      }
       if (Object.keys(updates).length > 0) {
         await db
           .update(schema.oauthCredentials)

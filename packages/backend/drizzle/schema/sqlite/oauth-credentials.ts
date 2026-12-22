@@ -9,6 +9,8 @@ export const oauthCredentials = sqliteTable(
     accessToken: text('access_token').notNull(),
     refreshToken: text('refresh_token').notNull(),
     enterpriseUrl: text('enterprise_url'),
+    // Encrypted JSON of provider-specific credential fields (see services/oauth/credential-provider-data.ts)
+    providerData: text('provider_data'),
     expiresAt: integer('expires_at').notNull(), // Epoch seconds
     createdAt: integer('created_at').notNull(), // Epoch milliseconds
     updatedAt: integer('updated_at').notNull(), // Epoch milliseconds

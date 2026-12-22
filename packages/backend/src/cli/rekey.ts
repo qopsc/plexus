@@ -140,6 +140,9 @@ async function main() {
     if (isEncrypted(row.refreshToken)) {
       updates.refreshToken = reEncrypt(row.refreshToken, oldKey, newKey);
     }
+    if (row.providerData && isEncrypted(row.providerData)) {
+      updates.providerData = reEncrypt(row.providerData, oldKey, newKey);
+    }
     if (Object.keys(updates).length > 0) {
       await db
         .update(schema.oauthCredentials)

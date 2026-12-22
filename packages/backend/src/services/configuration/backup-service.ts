@@ -57,6 +57,7 @@ export interface ConfigBackupData {
     access_token: string;
     refresh_token: string;
     enterprise_url?: string;
+    provider_data?: Record<string, unknown>;
     expires_at: number;
   }>;
 }
@@ -307,6 +308,7 @@ export class BackupService {
           access_token: creds.accessToken,
           refresh_token: creds.refreshToken,
           enterprise_url: creds.enterpriseUrl,
+          ...(creds.providerData ? { provider_data: creds.providerData } : {}),
           expires_at: creds.expiresAt,
         });
       }
@@ -475,6 +477,7 @@ export class BackupService {
         accessToken: cred.access_token,
         refreshToken: cred.refresh_token,
         enterpriseUrl: cred.enterprise_url,
+        providerData: cred.provider_data,
         expiresAt: cred.expires_at,
       });
     }

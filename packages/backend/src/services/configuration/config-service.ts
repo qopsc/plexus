@@ -23,6 +23,7 @@ import { ConfigRepository, OAuthCredentialsData } from '../../db/config-reposito
 import { logger } from '../../utils/logger';
 import { applyAutoTargets } from '../models/auto-target-resolver';
 import { ModelAutosyncScheduler } from '../models/model-autosync-scheduler';
+import { pickCredentialProviderData } from '../oauth/credential-provider-data';
 import { QuotaScheduler } from '../quota/quota-scheduler';
 import { CooldownManager } from '../runtime/cooldown-manager';
 
@@ -426,6 +427,7 @@ export class ConfigService {
             accessToken: credData.access || '',
             refreshToken: credData.refresh || '',
             enterpriseUrl: credData.enterpriseUrl,
+            providerData: pickCredentialProviderData(providerType, credData),
             expiresAt: credData.expires || 0,
           });
         }

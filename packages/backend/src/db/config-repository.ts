@@ -40,6 +40,8 @@ export interface OAuthCredentialsData {
   accessToken: string;
   refreshToken: string;
   enterpriseUrl?: string;
+  /** Provider-specific credential fields, e.g. a DPoP key. Encrypted at rest. */
+  providerData?: Record<string, unknown>;
   expiresAt: number; // epoch seconds
 }
 
@@ -768,10 +770,12 @@ export class ConfigRepository {
     if (rows.length === 0) return null;
 
     const row = rows[0]!;
+    const providerData = decryptField(row.providerData);
     return {
       accessToken: decrypt(row.accessToken),
       refreshToken: decrypt(row.refreshToken),
       enterpriseUrl: row.enterpriseUrl ?? undefined,
+      ...(providerData ? { providerData: JSON.parse(providerData) } : {}),
       expiresAt: row.expiresAt,
     };
   }
@@ -792,6 +796,9 @@ export class ConfigRepository {
 
     const encryptedAccessToken = encrypt(creds.accessToken);
     const encryptedRefreshToken = encrypt(creds.refreshToken);
+    const providerData = creds.providerData
+      ? encryptField(JSON.stringify(creds.providerData))
+      : null;
 
     const existing = await this.db()
       .select()
@@ -812,6 +819,7 @@ export class ConfigRepository {
           accessToken: encryptedAccessToken,
           refreshToken: encryptedRefreshToken,
           enterpriseUrl: creds.enterpriseUrl ?? null,
+          providerData,
           expiresAt: creds.expiresAt,
           updatedAt: timestamp,
         })
@@ -826,6 +834,7 @@ export class ConfigRepository {
           accessToken: encryptedAccessToken,
           refreshToken: encryptedRefreshToken,
           enterpriseUrl: creds.enterpriseUrl ?? null,
+          providerData,
           expiresAt: creds.expiresAt,
           createdAt: timestamp,
           updatedAt: timestamp,

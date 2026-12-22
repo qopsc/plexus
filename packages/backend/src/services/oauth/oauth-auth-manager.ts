@@ -2,6 +2,7 @@ import type { OAuthAuth, OAuthCredential, OAuthCredentials } from '@earendil-wor
 
 import { logger } from '../../utils/logger';
 import { ConfigService } from '../configuration/config-service';
+import { pickCredentialProviderData } from './credential-provider-data';
 import { getOAuthProviderAuth, LEGACY_ACCOUNT_ID, type OAuthProvider } from './oauth-providers';
 const REFRESH_RETRY_BACKOFF_INITIAL_MS = 60 * 1000;
 const REFRESH_RETRY_BACKOFF_MAX_MS = 15 * 60 * 1000;
@@ -55,6 +56,11 @@ function waitForPromise<T>(promise: Promise<T>, signal: AbortSignal): Promise<T>
 }
 
 export const DEFAULT_OAUTH_EXPIRY_BUFFER_MS = 60 * 1000;
+
+/** Providers whose docs ask for an earlier refresh than the default buffer. */
+const PROVIDER_EXPIRY_BUFFER_MS: Readonly<Record<string, number>> = {
+  'google-ai-ultra': 5 * 60 * 1000,
+};
 
 export interface GetApiKeyOptions {
   refreshIfOlderThanMs?: number;
@@ -121,6 +127,7 @@ export class OAuthAuthManager {
             refresh: creds.refreshToken,
             enterpriseUrl: creds.enterpriseUrl,
             expires: creds.expiresAt,
+            ...creds.providerData,
           } as OAuthCredentials;
           // Loading a valid persisted credential must not count as "never
           // refreshed". Otherwise process startup rotates every pooled account
@@ -170,6 +177,7 @@ export class OAuthAuthManager {
         accessToken: credentials.access,
         refreshToken: credentials.refresh,
         enterpriseUrl: credentials.enterpriseUrl as string | undefined,
+        providerData: pickCredentialProviderData(provider, credentials),
         expiresAt: credentials.expires,
       });
     } catch (error: any) {
@@ -266,7 +274,7 @@ export class OAuthAuthManager {
     const expiryBufferMs =
       options.refreshIfExpiringWithinMs !== undefined
         ? Math.max(0, options.refreshIfExpiringWithinMs)
-        : DEFAULT_OAUTH_EXPIRY_BUFFER_MS;
+        : (PROVIDER_EXPIRY_BUFFER_MS[provider] ?? DEFAULT_OAUTH_EXPIRY_BUFFER_MS);
     const isExpiredOrExpiring = current.expires - expiryBufferMs <= now;
     const refreshRequested =
       options.forceRefresh === true ||
